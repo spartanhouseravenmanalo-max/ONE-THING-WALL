@@ -16,7 +16,7 @@ service cloud.firestore {
     function fac() {
       return request.auth != null
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['manaloraven0817@gmail.com', 'spartanhouse.manaloraven@gmail.com'];
+        && request.auth.token.get('email', '') == 'manaloraven0817@gmail.com';
     }
     function signedIn() {
       return request.auth != null;

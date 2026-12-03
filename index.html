@@ -213,7 +213,7 @@ pre.rules { overflow: auto; max-height: 280px; background: var(--sunk); padding:
     <ol class="setup-steps">
       <li>In the Firebase console open <b>Authentication, then Sign-in method</b> and turn on <b>Anonymous</b>. Google stays on. Participants are connected silently and never see a sign-in.</li>
       <li>In <b>Authentication, Settings, Authorized domains</b>, make sure <code id="hostName"></code> is on the list.</li>
-      <li>Open <b>Firestore Database, then Rules</b>, replace everything with the rules below, and click <b>Publish</b>. They include your existing Resibo rules. The facilitator emails are in the rules, so only those Google accounts can run the wall.
+      <li>Open <b>Firestore Database, then Rules</b>, replace everything with the rules below, and click <b>Publish</b>. They include your existing Resibo rules. The facilitator email is in the rules, so only that Google account can run the wall.
         <pre class="rules" id="rulesText">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -232,7 +232,7 @@ service cloud.firestore {
     function fac() {
       return request.auth != null
         &amp;&amp; request.auth.token.get('email_verified', false) == true
-        &amp;&amp; request.auth.token.get('email', '') in ['manaloraven0817@gmail.com', 'spartanhouse.manaloraven@gmail.com'];
+        &amp;&amp; request.auth.token.get('email', '') == 'manaloraven0817@gmail.com';
     }
     function signedIn() {
       return request.auth != null;
@@ -431,7 +431,7 @@ service cloud.firestore {
     </section>
   </main>
 
-  <footer id="foot">
+  <footer id="foot" hidden>
     <button class="linkbtn" id="fac-login-toggle" type="button">Facilitator sign-in</button>
     <p class="status err" id="pin-status" role="status"></p>
   </footer>
@@ -524,7 +524,9 @@ service cloud.firestore {
   var FB_VER = "10.12.2", CFG_KEY = "otw.fbcfg";
   /* Optional: paste your firebaseConfig object here to give participants a short join link. */
   var EMBEDDED_CONFIG = null;
-  var FACILITATORS = ["manaloraven0817@gmail.com", "spartanhouse.manaloraven@gmail.com"];
+  var FACILITATORS = ["manaloraven0817@gmail.com"];
+  /* Only the address ending in ?facilitator shows sign-in and setup. */
+  var FAC_PAGE = /[?&]facilitator\b/.test(location.search);
   var cfg = null, fb = null, db = null, auth = null, unsubs = [], allUnsub = null, renderTimer = null;
   var rawEntries = {}, rawNotes = {}, rawCousins = {}, names = {}, ownG = {}, allG = null;
   var CID2 = (function () {
@@ -555,7 +557,7 @@ service cloud.firestore {
         var c = JSON.parse(atob(decodeURIComponent(h.slice(5))));
         if (validCfg(c)) {
           cfg = c;
-          try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+          try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
         }
       }
     } catch (e) {}
@@ -595,7 +597,7 @@ service cloud.firestore {
 
   function boot() {
     loadCfg();
-    if (!cfg) { showSetup(true); return; }
+    if (!cfg) { if (FAC_PAGE) showSetup(true); else showBadLink(); return; }
     say("Connecting…");
     loadFirebase().then(function () {
       fb = window.firebase;
@@ -658,7 +660,9 @@ service cloud.firestore {
     stopListeners();
     listen(db.doc("otw/state"), function (s) {
       var d = s.exists ? s.data() : null;
+      var before = S.phase;
       S.phase = d && PHASES.indexOf(d.phase) >= 0 ? d.phase : "write";
+      if (before !== S.phase && !S.canEdit) window.scrollTo(0, 0);
       if (!s.exists && S.canEdit) db.doc("otw/state").set({ phase: "write" }).catch(function () {});
       syncGuessListener();
     });
@@ -1093,6 +1097,11 @@ service cloud.firestore {
     $("joinurl").textContent = joinUrl;
     drawQr();
   }
+  function showBadLink() {
+    ["namebox", "fac", "pv-bar", "foot", "meter", "steps"].forEach(function (id) { $(id).hidden = true; });
+    document.querySelector("main").hidden = true;
+    say("This link is incomplete. Please scan the QR code shown by your facilitator.");
+  }
   function showSetup(force) {
     $("setup").hidden = false;
     $("hostName").textContent = location.hostname;
@@ -1137,7 +1146,7 @@ service cloud.firestore {
     $("pv-next").disabled = idx === PHASES.length - 1;
     $("pv-hint").textContent = "Only you see these screen changes. The room is on step " + (sidx + 1) + " (" + TITLES[S.phase] + "). Posts and guesses you make here are real.";
 
-    $("foot").hidden = S.canEdit;
+    $("foot").hidden = S.canEdit || !FAC_PAGE;
     PHASES.forEach(function (p) { $("view-" + p).hidden = p !== ph; });
     if (ph === "write") renderWrite();
     if (ph === "guess") renderGuess();
