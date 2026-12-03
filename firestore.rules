@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Resibo (unchanged) ----------
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{path=**}/receipts/{id} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['manaloraven0817@gmail.com', 'spartanhouse.manaloraven@gmail.com'];
+    }
+
+    // ---------- One Thing Wall ----------
+    function fac() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'manaloraven0817@gmail.com';
+    }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function phase() {
+      return exists(/databases/$(database)/documents/otw/state)
+        ? get(/databases/$(database)/documents/otw/state).data.phase
+        : 'write';
+    }
+    function deptKey(k) {
+      return k in ['accounting-finance', 'supply-chain', 'fulfillment', 'office-administration',
+        'sales', 'web-sales', 'crm', 'third-party-platform', 'affiliate',
+        'marketing', 'creatives', 'cdm', 'business-intelligence',
+        'product-development', 'it', 'people-culture', 'executive', 'executional-elevation'];
+    }
+
+    match /otw/state {
+      allow read: if signedIn();
+      allow write: if fac();
+    }
+
+    match /otw_entries/{k} {
+      allow read: if signedIn();
+      allow create, update: if fac() || (
+        signedIn() && phase() == 'write' && deptKey(k)
+        && request.resource.data.keys().hasOnly(['dept', 'cluster', 'sentence', 'authorId', 'at'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.sentence is string
+        && request.resource.data.sentence.size() >= 4
+        && request.resource.data.sentence.size() <= 160
+        && request.resource.data.dept is string && request.resource.data.dept.size() <= 60
+        && request.resource.data.cluster is string && request.resource.data.cluster.size() <= 60
+        && request.resource.data.at is number);
+      allow delete: if fac();
+    }
+
+    match /otw_guesses/{id} {
+      allow read: if fac() || (signedIn()
+        && (resource.data.by == request.auth.uid || phase() in ['reveal', 'discuss', 'cousins']));
+      allow create, update: if fac() || (
+        signedIn() && phase() == 'guess'
+        && request.resource.data.keys().hasOnly(['entry', 'guess', 'by'])
+        && request.resource.data.by == request.auth.uid
+        && id == request.resource.data.entry + '_' + request.auth.uid
+        && deptKey(request.resource.data.guess)
+        && exists(/databases/$(database)/documents/otw_entries/$(request.resource.data.entry))
+        && get(/databases/$(database)/documents/otw_entries/$(request.resource.data.entry)).data.authorId != request.auth.uid);
+      allow delete: if fac();
+    }
+
+    match /otw_notes/{id} {
+      allow read: if signedIn();
+      allow create: if fac() || (
+        signedIn() && phase() == 'discuss'
+        && request.resource.data.keys().hasOnly(['kind', 'text', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['overlap', 'depend']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 3
+        && request.resource.data.text.size() <= 160
+        && request.resource.data.at is number);
+      allow update, delete: if fac();
+    }
+
+    // Activity 2: items are tied to a random id kept on the participant's own device,
+    // not to the sign-in or to the names list, so the wall never links an item to a name.
+    match /otw_cousins/{id} {
+      allow read: if signedIn();
+      allow create: if fac() || (
+        signedIn() && phase() == 'cousins'
+        && request.resource.data.keys().hasOnly(['kind', 'text', 'by', 'at', 'votes'])
+        && request.resource.data.kind in ['cousin', 'furniture']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 3
+        && request.resource.data.text.size() <= 160
+        && request.resource.data.by is string && request.resource.data.by.size() <= 40
+        && request.resource.data.at is number
+        && request.resource.data.votes is map && request.resource.data.votes.size() == 0);
+      allow update: if fac() || (
+        signedIn() && phase() == 'cousins'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && request.resource.data.votes is map
+        && request.resource.data.votes.size() - resource.data.votes.size() in [-1, 0, 1]);
+      allow delete: if fac();
+    }
+
+    // Names are private: only the facilitator can read them.
+    match /otw_names/{uid} {
+      allow read: if fac();
+      allow create, update: if fac() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 40);
+      allow delete: if fac();
+    }
+  }
+}

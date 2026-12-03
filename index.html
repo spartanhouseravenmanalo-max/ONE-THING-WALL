@@ -232,7 +232,7 @@ service cloud.firestore {
     function fac() {
       return request.auth != null
         &amp;&amp; request.auth.token.get('email_verified', false) == true
-        &amp;&amp; request.auth.token.get('email', '') == '';
+        &amp;&amp; request.auth.token.get('email', '') == 'manaloraven0817@gmail.com';
     }
     function signedIn() {
       return request.auth != null;
