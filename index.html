@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One Thing Wall</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=EB+Garamond:wght@500..700&display=swap">
+<style>
+/* Layout: one working column. Header with the four-step strip, a name box, a facilitator bar (or participant-preview bar), then the panel for the current step. */
+:root {
+  color-scheme: light;
+  --bg: #FAF6EE;
+  --surface: #FFFDF8;
+  --sunk: #F0E7D3;
+  --tint: #F6E3B4;
+  --fg: #14213D;
+  --muted: #4A5568;
+  --line: #D9CDB2;
+  --accent: #E3A72F;
+  --accent-ink: #8A5A00;
+  --on-accent: #14213D;
+  --good: #1F6B4F;
+  --display: 'EB Garamond', Georgia, serif;
+  --text: 'DM Sans', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0F1A33;
+    --surface: #1A2A4D;
+    --sunk: #16244A;
+    --tint: #33436F;
+    --fg: #F4EFE4;
+    --muted: #B9C3DA;
+    --line: #2E4170;
+    --accent-ink: #E3A72F;
+    --good: #6FD0A3;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); }
+h2 { font-size: clamp(1.7rem, 4.5vw, 2.3rem); }
+h3 { font-size: 1.5rem; }
+h4 { font-size: 1.4rem; }
+p { margin: 0; }
+
+.kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; color: var(--accent-ink); margin-bottom: 8px; }
+.sub { color: var(--muted); max-width: 62ch; margin-top: 12px; }
+.role { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
+
+.steps { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.steps li { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: var(--sunk); color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+.steps li.done { color: var(--fg); }
+.steps li[aria-current="step"] { background: var(--accent); color: var(--on-accent); }
+.steps .n { font-variant-numeric: tabular-nums; }
+.meter { margin-top: 14px; font-weight: 600; font-size: 0.95rem; }
+
+.banner { padding: 14px 18px; border-radius: 12px; background: var(--tint); border: 1px solid var(--accent); }
+.fac { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 20px; border-radius: 14px; background: var(--sunk); }
+.fac.pv { background: var(--tint); border: 2px dashed var(--accent-ink); }
+.fac .label { font-weight: 700; margin-right: 4px; }
+.fac .hint { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+.share { flex-basis: 100%; }
+.share summary { cursor: pointer; font-weight: 600; }
+.share-body { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 12px; }
+.qrbox { background: #fff; padding: 12px; border-radius: 10px; line-height: 0; }
+.joinurl { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+
+.btn { font: inherit; font-weight: 700; min-height: 44px; padding: 10px 20px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--fg); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.linkbtn { font: inherit; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 8px 0; min-height: 44px; }
+.btn:focus-visible, .linkbtn:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+select, textarea, input[type="text"], input[type="password"] { width: 100%; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 12px; min-height: 44px; }
+textarea { resize: vertical; }
+
+.panel { display: flex; flex-direction: column; gap: 22px; }
+.lead { color: var(--muted); max-width: 66ch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; min-width: 0; overflow-wrap: anywhere; }
+.form { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.namebox { max-width: 640px; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+.status { min-height: 1.5em; font-weight: 600; color: var(--good); }
+
+.blocks { display: flex; flex-direction: column; gap: 24px; }
+.cluster-block { display: flex; flex-direction: column; gap: 10px; }
+.cluster-name { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; color: var(--accent-ink); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.tile { padding: 12px 14px; border-radius: 10px; background: var(--sunk); min-width: 0; overflow-wrap: anywhere; }
+.tile .name { font-weight: 600; }
+.tile .state { font-size: 0.9rem; color: var(--muted); }
+.tile.posted { background: var(--tint); }
+.tile.posted .state { color: var(--fg); font-weight: 700; }
+
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.card.guess { display: flex; flex-direction: column; gap: 14px; }
+.quote { font-family: var(--display); font-size: 1.6rem; line-height: 1.25; font-weight: 500; }
+.saved { color: var(--good); font-weight: 600; font-size: 0.95rem; min-height: 1.4em; }
+.yours { color: var(--muted); font-weight: 600; }
+
+.result { color: var(--muted); font-size: 0.95rem; }
+.result strong { color: var(--fg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--sunk); font-size: 0.9rem; }
+.card.reveal { display: flex; flex-direction: column; gap: 10px; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.addrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.addrow input { flex: 1 1 220px; }
+.note { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow-wrap: anywhere; }
+.empty { color: var(--muted); padding: 16px; border: 2px dashed var(--line); border-radius: 12px; }
+.who-panel { display: flex; flex-direction: column; gap: 12px; border-style: dashed; border-color: var(--accent-ink); }
+.who-list { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.95rem; }
+details summary { cursor: pointer; font-weight: 600; }
+.vh { position: absolute; left: -9999px; }
+.pinform { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; max-width: 420px; margin-top: 4px; }
+.pinform > div { flex: 1 1 160px; }
+.vote-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.vote-row p { flex: 1 1 auto; min-width: 0; }
+.vote-row .btn { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; white-space: nowrap; }
+.vote-row .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.vote-row .chip { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 480px) { .vote-row { flex-wrap: wrap; } }
+.setup-steps li { margin-bottom: 10px; }
+.setup-steps code { overflow-wrap: anywhere; }
+pre.rules { overflow: auto; max-height: 280px; background: var(--sunk); padding: 12px; border-radius: 10px; font-size: 0.8rem; line-height: 1.4; white-space: pre; margin: 8px 0; }
+.err { color: #b3261e; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .err { color: #ff9a8f; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">SPARTAN BTY · ACTIVITIES 1 AND 2</p>
+    <h1>One Thing Wall</h1>
+    <p class="sub">Each department names its one thing in a single sentence. Then everyone guesses who wrote what.</p>
+    <p class="role" id="role"></p>
+    <ol class="steps" id="steps" aria-label="Steps">
+      <li><span class="n">1</span> Write</li>
+      <li><span class="n">2</span> Guess</li>
+      <li><span class="n">3</span> Reveal</li>
+      <li><span class="n">4</span> Discuss</li>
+      <li><span class="n">5</span> Cousins</li>
+    </ol>
+    <p class="meter" id="meter" aria-live="polite"></p>
+  </header>
+
+  <div class="banner" id="banner" role="status" hidden></div>
+  <p class="banner" id="sample-note" hidden>Sample entries are loaded so you can see how the wall looks. Facilitator: “Reset activity” clears them before the real session.</p>
+
+  <div class="card namebox" id="namebox">
+    <label for="myname">Your name</label>
+    <input type="text" id="myname" maxlength="40" placeholder="For example, Maria Santos" autocomplete="name">
+    <p class="hint" style="margin-top:8px">Only the facilitator can see your name. Other people see your answers without it.</p>
+  </div>
+
+  <section class="fac" id="fac" aria-label="Facilitator controls" hidden>
+    <span class="label">Facilitator</span>
+    <button class="btn ghost" id="fac-back" type="button">Back</button>
+    <button class="btn primary" id="fac-next" type="button">Open guessing</button>
+    <button class="btn ghost" id="fac-preview" type="button">View as participant</button>
+    <button class="btn ghost" id="fac-sample" type="button">Load sample data</button>
+    <button class="btn ghost" id="fac-reset" type="button">Reset activity</button>
+    <button class="btn ghost" id="fac-setup" type="button">Setup</button>
+    <button class="btn ghost" id="fac-out" type="button">Sign out</button>
+    <p class="hint" id="fac-hint"></p>
+    <details class="share" id="share">
+      <summary>Share the join link and QR code</summary>
+      <div class="share-body">
+        <div class="qrbox" id="qr" aria-label="QR code for the join link" role="img"></div>
+        <div>
+          <p class="hint">Participants open this link. No account needed.</p>
+          <p class="joinurl" id="joinurl"></p>
+          <button class="btn ghost" id="copyurl" type="button" style="margin-top:10px">Copy link</button>
+          <p class="hint" id="copystatus" role="status"></p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="fac pv" id="pv-bar" aria-label="Participant preview" hidden>
+    <span class="label">Participant preview</span>
+    <button class="btn ghost" id="pv-prev" type="button">Previous screen</button>
+    <button class="btn ghost" id="pv-next" type="button">Next screen</button>
+    <button class="btn primary" id="pv-exit" type="button">Back to facilitator view</button>
+    <p class="hint" id="pv-hint"></p>
+  </section>
+
+  <section class="card" id="setup" aria-labelledby="t-setup" hidden>
+    <h2 id="t-setup">Set up the wall</h2>
+    <p class="lead">One-time setup, free. The wall keeps its data in Firebase. You can use the same Firebase project as Resibo.</p>
+    <ol class="setup-steps">
+      <li>In the Firebase console open <b>Authentication, then Sign-in method</b> and turn on <b>Anonymous</b>. Google stays on. Participants are connected silently and never see a sign-in.</li>
+      <li>In <b>Authentication, Settings, Authorized domains</b>, make sure <code id="hostName"></code> is on the list.</li>
+      <li>Open <b>Firestore Database, then Rules</b>, replace everything with the rules below, and click <b>Publish</b>. They include your existing Resibo rules. The facilitator emails are in the rules, so only those Google accounts can run the wall.
+        <pre class="rules" id="rulesText">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Resibo (unchanged) ----------
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+    }
+    match /{path=**}/receipts/{id} {
+      allow read, write: if request.auth != null
+        &amp;&amp; request.auth.token.email_verified == true
+        &amp;&amp; request.auth.token.email in ['manaloraven0817@gmail.com', 'spartanhouse.manaloraven@gmail.com'];
+    }
+
+    // ---------- One Thing Wall ----------
+    function fac() {
+      return request.auth != null
+        &amp;&amp; request.auth.token.get('email_verified', false) == true
+        &amp;&amp; request.auth.token.get('email', '') in ['manaloraven0817@gmail.com', 'spartanhouse.manaloraven@gmail.com'];
+    }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function phase() {
+      return exists(/databases/$(database)/documents/otw/state)
+        ? get(/databases/$(database)/documents/otw/state).data.phase
+        : 'write';
+    }
+    function deptKey(k) {
+      return k in ['accounting-finance', 'supply-chain', 'fulfillment', 'office-administration',
+        'sales', 'web-sales', 'crm', 'third-party-platform', 'affiliate',
+        'marketing', 'creatives', 'cdm', 'business-intelligence',
+        'product-development', 'it', 'people-culture', 'executive', 'executional-elevation'];
+    }
+
+    match /otw/state {
+      allow read: if signedIn();
+      allow write: if fac();
+    }
+
+    match /otw_entries/{k} {
+      allow read: if signedIn();
+      allow create, update: if fac() || (
+        signedIn() &amp;&amp; phase() == 'write' &amp;&amp; deptKey(k)
+        &amp;&amp; request.resource.data.keys().hasOnly(['dept', 'cluster', 'sentence', 'authorId', 'at'])
+        &amp;&amp; request.resource.data.authorId == request.auth.uid
+        &amp;&amp; request.resource.data.sentence is string
+        &amp;&amp; request.resource.data.sentence.size() &gt;= 4
+        &amp;&amp; request.resource.data.sentence.size() &lt;= 160
+        &amp;&amp; request.resource.data.dept is string &amp;&amp; request.resource.data.dept.size() &lt;= 60
+        &amp;&amp; request.resource.data.cluster is string &amp;&amp; request.resource.data.cluster.size() &lt;= 60
+        &amp;&amp; request.resource.data.at is number);
+      allow delete: if fac();
+    }
+
+    match /otw_guesses/{id} {
+      allow read: if fac() || (signedIn()
+        &amp;&amp; (resource.data.by == request.auth.uid || phase() in ['reveal', 'discuss', 'cousins']));
+      allow create, update: if fac() || (
+        signedIn() &amp;&amp; phase() == 'guess'
+        &amp;&amp; request.resource.data.keys().hasOnly(['entry', 'guess', 'by'])
+        &amp;&amp; request.resource.data.by == request.auth.uid
+        &amp;&amp; id == request.resource.data.entry + '_' + request.auth.uid
+        &amp;&amp; deptKey(request.resource.data.guess)
+        &amp;&amp; exists(/databases/$(database)/documents/otw_entries/$(request.resource.data.entry))
+        &amp;&amp; get(/databases/$(database)/documents/otw_entries/$(request.resource.data.entry)).data.authorId != request.auth.uid);
+      allow delete: if fac();
+    }
+
+    match /otw_notes/{id} {
+      allow read: if signedIn();
+      allow create: if fac() || (
+        signedIn() &amp;&amp; phase() == 'discuss'
+        &amp;&amp; request.resource.data.keys().hasOnly(['kind', 'text', 'by', 'at'])
+        &amp;&amp; request.resource.data.by == request.auth.uid
+        &amp;&amp; request.resource.data.kind in ['overlap', 'depend']
+        &amp;&amp; request.resource.data.text is string
+        &amp;&amp; request.resource.data.text.size() &gt;= 3
+        &amp;&amp; request.resource.data.text.size() &lt;= 160
+        &amp;&amp; request.resource.data.at is number);
+      allow update, delete: if fac();
+    }
+
+    // Activity 2: items are tied to a random id kept on the participant's own device,
+    // not to the sign-in or to the names list, so the wall never links an item to a name.
+    match /otw_cousins/{id} {
+      allow read: if signedIn();
+      allow create: if fac() || (
+        signedIn() &amp;&amp; phase() == 'cousins'
+        &amp;&amp; request.resource.data.keys().hasOnly(['kind', 'text', 'by', 'at', 'votes'])
+        &amp;&amp; request.resource.data.kind in ['cousin', 'furniture']
+        &amp;&amp; request.resource.data.text is string
+        &amp;&amp; request.resource.data.text.size() &gt;= 3
+        &amp;&amp; request.resource.data.text.size() &lt;= 160
+        &amp;&amp; request.resource.data.by is string &amp;&amp; request.resource.data.by.size() &lt;= 40
+        &amp;&amp; request.resource.data.at is number
+        &amp;&amp; request.resource.data.votes is map &amp;&amp; request.resource.data.votes.size() == 0);
+      allow update: if fac() || (
+        signedIn() &amp;&amp; phase() == 'cousins'
+        &amp;&amp; request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        &amp;&amp; request.resource.data.votes is map
+        &amp;&amp; request.resource.data.votes.size() - resource.data.votes.size() in [-1, 0, 1]);
+      allow delete: if fac();
+    }
+
+    // Names are private: only the facilitator can read them.
+    match /otw_names/{uid} {
+      allow read: if fac();
+      allow create, update: if fac() || (signedIn() &amp;&amp; request.auth.uid == uid
+        &amp;&amp; request.resource.data.keys().hasOnly(['name'])
+        &amp;&amp; request.resource.data.name is string
+        &amp;&amp; request.resource.data.name.size() &gt;= 1
+        &amp;&amp; request.resource.data.name.size() &lt;= 40);
+      allow delete: if fac();
+    }
+  }
+}
+</pre>
+        <button class="btn ghost" id="rulesCopy" type="button">Copy the rules</button>
+      </li>
+      <li>Paste your <b>firebaseConfig</b> block here (or the Resibo setup link), then save.
+        <textarea id="cfgText" rows="5" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'></textarea>
+        <button class="btn primary" id="cfgSave" type="button" style="margin-top:8px">Save and connect</button>
+        <p class="status err" id="cfgStatus" role="status"></p>
+      </li>
+    </ol>
+    <button class="btn ghost" id="setup-close" type="button">Close</button>
+  </section>
+
+  <main>
+    <section class="panel" id="view-write" aria-labelledby="t-write">
+      <h2 id="t-write">Write your sentence</h2>
+      <p class="lead">Pick your department and finish the sentence. One thing only. “We do everything” doesn’t count.</p>
+      <div class="card form">
+        <div>
+          <label for="dept">Your department</label>
+          <select id="dept"></select>
+        </div>
+        <div>
+          <label for="sentence">Our one thing is…</label>
+          <textarea id="sentence" rows="3" maxlength="160" placeholder="getting every order to the customer correctly and on time"></textarea>
+        </div>
+        <button class="btn primary" id="post" type="button">Post to the wall</button>
+        <p class="status" id="post-status" role="status"></p>
+      </div>
+      <h3>Who has posted</h3>
+      <div class="blocks" id="tiles"></div>
+    </section>
+
+    <section class="panel" id="view-guess" aria-labelledby="t-guess" hidden>
+      <h2 id="t-guess">Who wrote this?</h2>
+      <p class="lead">Read each sentence and pick the department you think wrote it. Your own department’s sentence is marked, so you can skip it.</p>
+      <p class="hint" id="guess-progress"></p>
+      <div class="card who-panel" id="guess-who" hidden></div>
+      <div class="list" id="guess-list"></div>
+      <p class="empty" id="guess-empty" hidden>Nothing to guess yet. Departments post their sentences in step 1.</p>
+    </section>
+
+    <section class="panel" id="view-reveal" aria-labelledby="t-reveal" hidden>
+      <h2 id="t-reveal">The answers</h2>
+      <p class="lead">Look at where guesses missed. A wrong guess means other departments see your work differently than you do. Ask why.</p>
+      <div class="blocks" id="reveal-list"></div>
+      <p class="empty" id="reveal-empty" hidden>No sentences were posted yet.</p>
+    </section>
+
+    <section class="panel" id="view-discuss" aria-labelledby="t-discuss" hidden>
+      <h2 id="t-discuss">Where do we overlap, and where do we depend on each other?</h2>
+      <p class="lead">Name one handoff that works well and one that drops the ball. Add short notes to either list.</p>
+      <div class="cols">
+        <div class="col">
+          <h3>Where we overlap</h3>
+          <div class="addrow">
+            <label for="note-overlap" class="vh">Add an overlap</label>
+            <input type="text" id="note-overlap" maxlength="160" placeholder="Two teams both think this task is theirs">
+            <button class="btn primary" type="button" id="add-overlap">Add</button>
+          </div>
+          <div class="col" id="list-overlap"></div>
+        </div>
+        <div class="col">
+          <h3>Where we depend on each other</h3>
+          <div class="addrow">
+            <label for="note-depend" class="vh">Add a dependency</label>
+            <input type="text" id="note-depend" maxlength="160" placeholder="We can’t start until another team finishes">
+            <button class="btn primary" type="button" id="add-depend">Add</button>
+          </div>
+          <div class="col" id="list-depend"></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="view-cousins" aria-labelledby="t-cousins" hidden>
+      <h2 id="t-cousins">Find your cousins</h2>
+      <p class="lead">A cousin is a duplicate you wouldn’t miss. At Hobby Lobby, Green cut regular items from 80,000 to 70,000 and profit went up. Add yours below. Nobody sees who added an item, not even the facilitator. Tap “Me too” on the ones you share.</p>
+      <div class="cols">
+        <div class="col">
+          <h3>My cousins</h3>
+          <p class="hint">Reports, meetings or tasks that are duplicated, rarely used, or not tied to your one thing.</p>
+          <div class="addrow">
+            <label for="note-cousin" class="vh">Add a cousin</label>
+            <input type="text" id="note-cousin" maxlength="160" placeholder="A report nobody reads">
+            <button class="btn primary" type="button" id="add-cousin">Add</button>
+          </div>
+          <div class="col" id="list-cousin"></div>
+        </div>
+        <div class="col">
+          <h3>My furniture store</h3>
+          <p class="hint">The shiny thing that pulls you away from your core work.</p>
+          <div class="addrow">
+            <label for="note-furniture" class="vh">Add a furniture store</label>
+            <input type="text" id="note-furniture" maxlength="160" placeholder="A side project that looks exciting">
+            <button class="btn primary" type="button" id="add-furniture">Add</button>
+          </div>
+          <div class="col" id="list-furniture"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="foot">
+    <button class="linkbtn" id="fac-login-toggle" type="button">Facilitator sign-in</button>
+    <p class="status err" id="pin-status" role="status"></p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+<script>
+(function () {
+  "use strict";
+
+  var PHASES = ["write", "guess", "reveal", "discuss", "cousins"];
+  var TITLES = { write: "Write", guess: "Guess", reveal: "Reveal", discuss: "Discuss", cousins: "Cousins" };
+  var NEXT_LABEL = { write: "Open guessing", guess: "Reveal the answers", reveal: "Start the discussion", discuss: "Start Activity 2", cousins: "Last step" };
+  var NEXT_HINT = {
+    write: "Wait until most departments have posted, then open guessing.",
+    guess: "Wait until people have made their guesses, then reveal.",
+    reveal: "Talk through the misses before moving on.",
+    discuss: "When the notes slow down, start Activity 2.",
+    cousins: "This is the last step. Reset clears the wall for a new round."
+  };
+  var RAW = [
+    ["Money and Operations", [["accounting-finance", "Accounting & Finance"], ["supply-chain", "Supply Chain"], ["fulfillment", "Fulfillment"], ["office-administration", "Office Administration"]]],
+    ["Customer and Sales", [["sales", "Sales"], ["web-sales", "Web Sales"], ["crm", "CRM"], ["third-party-platform", "Third Party Platform"], ["affiliate", "Affiliate"]]],
+    ["Marketing and Creative", [["marketing", "Marketing"], ["creatives", "Creatives"], ["cdm", "CDM"], ["business-intelligence", "Business Intelligence"]]],
+    ["Product and Tech", [["product-development", "Product and Development"], ["it", "IT"]]],
+    ["People and Leadership", [["people-culture", "People and Culture"], ["executive", "Executive"], ["executional-elevation", "Executional Elevation Unit"]]]
+  ];
+  var CLUSTERS = RAW.map(function (c) {
+    return { name: c[0], depts: c[1].map(function (d) { return { k: d[0], n: d[1], c: c[0] }; }) };
+  });
+  var DEPT = {};
+  CLUSTERS.forEach(function (c) { c.depts.forEach(function (d) { DEPT[d.k] = d; }); });
+  var TOTAL = Object.keys(DEPT).length;
+
+  var S = { phase: "write", entries: {}, guesses: {}, notes: {}, cousins: {}, myId: null, pin: null, canEdit: false, connected: false, preview: false, pvPhase: "write" };
+  var confirmTimer = null, loadTimer = null, joinUrl = "", qrDone = "";
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props, kids) {
+    var e = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        if (k === "class") e.className = props[k];
+        else if (k === "text") e.textContent = props[k];
+        else e.setAttribute(k, props[k]);
+      });
+    }
+    (kids || []).forEach(function (c) {
+      if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+  function store(get, key, val) {
+    try {
+      if (get) return window.localStorage.getItem(key);
+      window.localStorage.setItem(key, val);
+    } catch (e) {}
+    return null;
+  }
+  function makeId() {
+    var v = store(true, "otw-id");
+    if (!v || !/^[A-Za-z0-9_-]{6,40}$/.test(v)) {
+      var a = new Uint8Array(12);
+      (window.crypto || window.msCrypto).getRandomValues(a);
+      v = "p";
+      for (var i = 0; i < a.length; i++) v += (a[i] % 36).toString(36);
+      store(false, "otw-id", v);
+    }
+    return v;
+  }
+  function hash(s) {
+    var x = 5381;
+    for (var i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0;
+    return x;
+  }
+  function curPhase() { return S.preview ? S.pvPhase : S.phase; }
+  function isFac() { return S.canEdit && !S.preview; }
+  function myName() { return $("myname").value.trim(); }
+  function nameOf(id, given) {
+    var base = given || "Someone";
+    return base + (id && id === S.myId ? " (you)" : "");
+  }
+  function say(msg) { var b = $("banner"); b.textContent = msg; b.hidden = false; }
+  function clearMsg() { $("banner").hidden = true; }
+  function postedKeys() {
+    return Object.keys(S.entries).filter(function (k) { return S.entries[k] && S.entries[k].sentence; });
+  }
+
+  /* ---------- cloud (Firebase) ---------- */
+  var FB_VER = "10.12.2", CFG_KEY = "otw.fbcfg";
+  /* Optional: paste your firebaseConfig object here to give participants a short join link. */
+  var EMBEDDED_CONFIG = null;
+  var FACILITATORS = ["manaloraven0817@gmail.com", "spartanhouse.manaloraven@gmail.com"];
+  var cfg = null, fb = null, db = null, auth = null, unsubs = [], allUnsub = null, renderTimer = null;
+  var rawEntries = {}, rawNotes = {}, rawCousins = {}, names = {}, ownG = {}, allG = null;
+  var CID2 = (function () {
+    var v = store(true, "otw-cid2");
+    if (!v || !/^[A-Za-z0-9]{8,40}$/.test(v)) {
+      var a = new Uint8Array(14);
+      (window.crypto || window.msCrypto).getRandomValues(a);
+      v = "c";
+      for (var i = 0; i < a.length; i++) v += (a[i] % 36).toString(36);
+      store(false, "otw-cid2", v);
+    }
+    return v;
+  })();
+
+  function validCfg(c) { return !!(c && c.apiKey && c.authDomain && c.projectId && c.appId); }
+  function parseCfg(t) {
+    var m = /#cfg=([^\s"']+)/.exec(t);
+    if (m) { try { var c = JSON.parse(atob(decodeURIComponent(m[1]))); if (validCfg(c)) return c; } catch (e) {} }
+    var o = {}, re = /["']?(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g;
+    while ((m = re.exec(t))) o[m[1]] = m[2];
+    return validCfg(o) ? o : null;
+  }
+  function loadCfg() {
+    if (EMBEDDED_CONFIG && validCfg(EMBEDDED_CONFIG)) { cfg = EMBEDDED_CONFIG; return; }
+    try {
+      var h = location.hash;
+      if (h.indexOf("#cfg=") === 0) {
+        var c = JSON.parse(atob(decodeURIComponent(h.slice(5))));
+        if (validCfg(c)) {
+          cfg = c;
+          try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    if (!cfg) {
+      try { var raw = localStorage.getItem(CFG_KEY); if (raw) { var c2 = JSON.parse(raw); if (validCfg(c2)) cfg = c2; } } catch (e) {}
+    }
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var el = document.createElement("script");
+      el.src = src; el.onload = res; el.onerror = function () { rej(new Error("load " + src)); };
+      document.head.appendChild(el);
+    });
+  }
+  function loadFirebase() {
+    if (window.firebase && window.firebase.apps) return Promise.resolve();
+    var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+    return ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"].reduce(function (p, f) {
+      return p.then(function () { return loadScript(base + f); });
+    }, Promise.resolve());
+  }
+  function fbErr(e, denied) {
+    var c = e && e.code;
+    if (c === "permission-denied") return denied || "The cloud rules do not allow that.";
+    if (c === "unavailable" || c === "network-request-failed") return "No connection. Try again.";
+    if (e && e.message && !c) return e.message;
+    return "That didn’t save. Try again.";
+  }
+  function wrap(denied) { return function (e) { throw new Error(fbErr(e, denied)); }; }
+  function signErr(e) {
+    var c = e && e.code;
+    if (c === "auth/unauthorized-domain") return "Add " + location.hostname + " under Authentication, Settings, Authorized domains in Firebase.";
+    if (c === "auth/popup-blocked" || c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "The sign-in window was blocked or closed. Allow pop-ups and try again.";
+    if (c === "auth/network-request-failed") return "No connection. Check your internet and try again.";
+    return "Sign-in failed" + (c ? " (" + c + ")" : "") + ".";
+  }
+
+  function boot() {
+    loadCfg();
+    if (!cfg) { showSetup(true); return; }
+    say("Connecting…");
+    loadFirebase().then(function () {
+      fb = window.firebase;
+      if (!fb.apps.length) fb.initializeApp(cfg);
+      db = fb.firestore();
+      auth = fb.auth();
+      auth.onAuthStateChanged(onUser);
+    }).catch(function () { say("Could not load the cloud service. Check your internet, and turn off any ad blocker for this page."); });
+  }
+  function onUser(u) {
+    if (!u) {
+      auth.signInAnonymously().catch(function (e) {
+        say(e && e.code === "auth/operation-not-allowed"
+          ? "Anonymous sign-in is off. In Firebase open Authentication, Sign-in method, and turn on Anonymous."
+          : "Could not connect" + (e && e.code ? " (" + e.code + ")" : "") + ".");
+      });
+      return;
+    }
+    if (!u.isAnonymous) {
+      var em = (u.email || "").toLowerCase();
+      if (!(u.emailVerified && FACILITATORS.indexOf(em) >= 0)) {
+        $("pin-status").textContent = "That Google account is not the facilitator.";
+        auth.signOut();
+        return;
+      }
+      S.canEdit = true;
+    } else {
+      S.canEdit = false;
+    }
+    S.myId = u.uid;
+    startListeners();
+    renderSoon();
+  }
+
+  function stopListeners() {
+    unsubs.forEach(function (f) { try { f(); } catch (e) {} });
+    unsubs = [];
+    if (allUnsub) { try { allUnsub(); } catch (e) {} allUnsub = null; }
+    allG = null; ownG = {}; rawEntries = {}; rawNotes = {}; rawCousins = {}; names = {};
+  }
+  function mapOf(s) { var o = {}; s.forEach(function (d) { o[d.id] = d.data(); }); return o; }
+  function listen(q, cb) {
+    unsubs.push(q.onSnapshot(function (s) {
+      S.connected = true; cb(s); clearMsg(); renderSoon();
+    }, function (e) {
+      S.connected = false;
+      say(e && e.code === "permission-denied"
+        ? "The cloud rules are not set up yet. Open Setup, publish the rules, then reload."
+        : "Connection lost. Retrying…");
+    }));
+  }
+  function syncGuessListener() {
+    var want = S.canEdit || S.phase === "reveal" || S.phase === "discuss" || S.phase === "cousins";
+    if (want && !allUnsub) {
+      allUnsub = db.collection("otw_guesses").onSnapshot(function (s) { allG = mapOf(s); renderSoon(); }, function () { allUnsub = null; allG = null; });
+    }
+    if (!want && allUnsub) { allUnsub(); allUnsub = null; allG = null; }
+  }
+  function startListeners() {
+    stopListeners();
+    listen(db.doc("otw/state"), function (s) {
+      var d = s.exists ? s.data() : null;
+      S.phase = d && PHASES.indexOf(d.phase) >= 0 ? d.phase : "write";
+      if (!s.exists && S.canEdit) db.doc("otw/state").set({ phase: "write" }).catch(function () {});
+      syncGuessListener();
+    });
+    listen(db.collection("otw_entries"), function (s) { rawEntries = mapOf(s); });
+    listen(db.collection("otw_notes"), function (s) { rawNotes = mapOf(s); });
+    listen(db.collection("otw_cousins"), function (s) { rawCousins = mapOf(s); });
+    listen(db.collection("otw_guesses").where("by", "==", S.myId), function (s) { ownG = mapOf(s); });
+    if (S.canEdit) listen(db.collection("otw_names"), function (s) { names = {}; s.forEach(function (d) { names[d.id] = d.data().name || ""; }); });
+    syncGuessListener();
+  }
+  function merge() {
+    var e = {};
+    Object.keys(rawEntries).forEach(function (k) {
+      var x = rawEntries[k];
+      e[k] = { dept: x.dept, cluster: x.cluster, sentence: x.sentence, sample: !!x.sample, authorId: x.authorId, authorName: S.canEdit ? (names[x.authorId] || "") : "" };
+    });
+    S.entries = e;
+    var src = allG || ownG, g = {};
+    Object.keys(src).forEach(function (id) {
+      var x = src[id];
+      g[id] = { entry: x.entry, guess: x.guess, by: x.by, byName: S.canEdit ? (names[x.by] || "") : "" };
+    });
+    S.guesses = g;
+    var n = {};
+    Object.keys(rawNotes).forEach(function (id) { var x = rawNotes[id]; n[id] = { kind: x.kind, text: x.text, at: x.at }; });
+    S.notes = n;
+    var c = {};
+    Object.keys(rawCousins).forEach(function (id) {
+      var x = rawCousins[id], v = x.votes || {};
+      c[id] = { kind: x.kind, text: x.text, at: x.at, votes: Object.keys(v).length, iVoted: !!v[CID2], mine: x.by === CID2 };
+    });
+    S.cousins = c;
+  }
+  function renderSoon() {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () { merge(); render(); }, 30);
+  }
+  function run(fn) {
+    return Promise.resolve().then(fn).then(function () { return { ok: true }; }, function (e) {
+      return { ok: false, message: e && e.message ? e.message : "That didn’t save. Try again." };
+    });
+  }
+  function cleanText(s, max) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  }
+  function putName() {
+    var n = myName() || (S.canEdit ? "Facilitator" : "");
+    if (!n) return Promise.reject(new Error("Add your name at the top first."));
+    return db.doc("otw_names/" + S.myId).set({ name: n.slice(0, 40) }).catch(wrap("Could not save your name."));
+  }
+  function wipe() {
+    var cols = ["otw_entries", "otw_guesses", "otw_notes", "otw_cousins", "otw_names"];
+    return Promise.all(cols.map(function (c) { return db.collection(c).get(); })).then(function (snaps) {
+      var refs = [];
+      snaps.forEach(function (s) { s.forEach(function (d) { refs.push(d.ref); }); });
+      var jobs = [];
+      for (var i = 0; i < refs.length; i += 400) {
+        var b = db.batch();
+        refs.slice(i, i + 400).forEach(function (r) { b.delete(r); });
+        jobs.push(b.commit());
+      }
+      return Promise.all(jobs);
+    });
+  }
+  var SAMPLE_ENTRIES = {
+    "accounting-finance": "accurate, timely numbers the company can trust",
+    "supply-chain": "having the right product in the right place at the right time",
+    "fulfillment": "getting every order to the customer correctly and on time",
+    "sales": "turning interested buyers into happy customers",
+    "web-sales": "making it easy to buy from us online",
+    "crm": "turning first-time buyers into repeat customers",
+    "marketing": "getting our brand in front of the people who need it",
+    "creatives": "making content that makes people stop and look",
+    "business-intelligence": "turning data into decisions the team can act on",
+    "product-development": "building products customers actually want",
+    "it": "keeping our systems running so everyone else can focus",
+    "people-culture": "taking care of the people who make the company run"
+  };
+  var SAMPLE_GUESSES = [
+    ["accounting-finance", "accounting-finance", 1], ["accounting-finance", "accounting-finance", 2], ["accounting-finance", "accounting-finance", 3],
+    ["supply-chain", "supply-chain", 1], ["supply-chain", "fulfillment", 2], ["supply-chain", "supply-chain", 3],
+    ["fulfillment", "fulfillment", 1], ["fulfillment", "supply-chain", 2], ["fulfillment", "fulfillment", 3],
+    ["sales", "sales", 1], ["sales", "web-sales", 2],
+    ["web-sales", "sales", 1], ["web-sales", "sales", 2], ["web-sales", "web-sales", 3],
+    ["crm", "crm", 1], ["crm", "sales", 2],
+    ["marketing", "creatives", 1], ["marketing", "creatives", 2], ["marketing", "marketing", 3],
+    ["creatives", "creatives", 1], ["creatives", "creatives", 2],
+    ["business-intelligence", "business-intelligence", 1], ["business-intelligence", "it", 2],
+    ["product-development", "product-development", 1], ["product-development", "product-development", 2],
+    ["it", "it", 1], ["it", "it", 2], ["it", "it", 3],
+    ["people-culture", "people-culture", 1], ["people-culture", "people-culture", 2]
+  ];
+  var SAMPLE_NOTES = [
+    ["overlap", "Marketing and Creatives both think they own the social media posts."],
+    ["overlap", "Sales and Web Sales reach out to the same leads without telling each other."],
+    ["depend", "Fulfillment can only ship once Supply Chain confirms the stock is in."],
+    ["depend", "Accounting needs final sales numbers from Web Sales before month-end close."]
+  ];
+  var SAMPLE_COUSINS = [
+    ["cousin", "A weekly status report that repeats what the dashboard already shows", 5],
+    ["cousin", "Two meetings that cover the same updates", 7],
+    ["cousin", "Copying numbers by hand into a second spreadsheet", 4],
+    ["cousin", "Approval steps that nobody ever sends back", 3],
+    ["furniture", "A side project that is not tied to our department’s goals", 4],
+    ["furniture", "Chasing every new tool that looks exciting", 3],
+    ["furniture", "Helping other teams with work that is not ours", 2]
+  ];
+  var cloud = {
+    entry: function (k, sentence) {
+      var d = DEPT[k];
+      var t = cleanText(sentence, 160).replace(/^our one thing is\s*/i, "").replace(/[.\s]+$/, "");
+      if (!d) return Promise.reject(new Error("Choose your department first."));
+      if (t.length < 4) return Promise.reject(new Error("Write a few words about your one thing."));
+      return putName().then(function () {
+        return db.doc("otw_entries/" + k).set({ dept: d.n, cluster: d.c, sentence: t, authorId: S.myId, at: Date.now() });
+      }).catch(wrap("Posting is closed. The facilitator has moved on."));
+    },
+    guess: function (k, g) {
+      var e = S.entries[k];
+      if (!e || !DEPT[g]) return Promise.reject(new Error("That sentence is no longer on the wall."));
+      if (e.authorId === S.myId) return Promise.reject(new Error("That one is your own sentence."));
+      return putName().then(function () {
+        return db.doc("otw_guesses/" + k + "_" + S.myId).set({ entry: k, guess: g, by: S.myId });
+      }).catch(wrap("Guessing is not open right now."));
+    },
+    note: function (kind, text) {
+      var t = cleanText(text, 160);
+      if (t.length < 3) return Promise.reject(new Error("Write a short note first."));
+      return putName().then(function () {
+        return db.collection("otw_notes").add({ kind: kind, text: t, by: S.myId, at: Date.now() });
+      }).catch(wrap("Notes open in the discussion step."));
+    },
+    cousin: function (kind, text) {
+      var t = cleanText(text, 160);
+      if (t.length < 3) return Promise.reject(new Error("Write a short note first."));
+      return db.collection("otw_cousins").add({ kind: kind, text: t, by: CID2, at: Date.now(), votes: {} }).catch(wrap("This list opens in Activity 2."));
+    },
+    vote: function (id) {
+      var c = S.cousins[id];
+      if (!c) return Promise.reject(new Error("That item is gone."));
+      if (c.mine) return Promise.reject(new Error("You wrote that one."));
+      var up = {};
+      up["votes." + CID2] = c.iVoted ? fb.firestore.FieldValue.delete() : true;
+      return db.doc("otw_cousins/" + id).update(up).catch(wrap("Voting opens in Activity 2."));
+    },
+    phase: function (p) {
+      if (PHASES.indexOf(p) < 0) return Promise.reject(new Error("Unknown step."));
+      return db.doc("otw/state").set({ phase: p }).catch(wrap("Only the facilitator can change the step."));
+    },
+    reset: function () {
+      return wipe().then(function () { return db.doc("otw/state").set({ phase: "write" }); }).catch(wrap("Only the facilitator can reset."));
+    },
+    sample: function () {
+      return wipe().then(function () {
+        var now = Date.now(), b = db.batch();
+        Object.keys(SAMPLE_ENTRIES).forEach(function (k, i) {
+          b.set(db.doc("otw_entries/" + k), { dept: DEPT[k].n, cluster: DEPT[k].c, sentence: SAMPLE_ENTRIES[k], authorId: "sample-author", at: now + i, sample: true });
+        });
+        SAMPLE_GUESSES.forEach(function (g) {
+          b.set(db.doc("otw_guesses/" + g[0] + "_s" + g[2]), { entry: g[0], guess: g[1], by: "s" + g[2], sample: true });
+        });
+        SAMPLE_NOTES.forEach(function (n, i) {
+          b.set(db.collection("otw_notes").doc("sample-n" + (i + 1)), { kind: n[0], text: n[1], by: "sample-author", at: now + 1000 + i, sample: true });
+        });
+        SAMPLE_COUSINS.forEach(function (c, i) {
+          var votes = {};
+          for (var v = 1; v <= c[2]; v++) votes["sample-v" + v] = true;
+          b.set(db.collection("otw_cousins").doc("sample-c" + (i + 1)), { kind: c[0], text: c[1], by: "sample-author", at: now + 2000 + i, votes: votes, sample: true });
+        });
+        b.set(db.doc("otw_names/sample-author"), { name: "Sample author" });
+        [1, 2, 3].forEach(function (n) { b.set(db.doc("otw_names/s" + n), { name: "Sample guest " + n }); });
+        b.set(db.doc("otw/state"), { phase: "reveal" });
+        return b.commit();
+      }).catch(wrap("Only the facilitator can load sample data."));
+    }
+  };
+
+  /* ---------- write step ---------- */
+  function fillDeptSelect(sel, placeholder) {
+    sel.textContent = "";
+    sel.appendChild(h("option", { value: "", text: placeholder }));
+    CLUSTERS.forEach(function (c) {
+      var g = h("optgroup", { label: c.name });
+      c.depts.forEach(function (d) { g.appendChild(h("option", { value: d.k, text: d.n })); });
+      sel.appendChild(g);
+    });
+  }
+  function updatePostLabel() {
+    var k = $("dept").value;
+    $("post").textContent = k && S.entries[k] && S.entries[k].sentence ? "Update your sentence" : "Post to the wall";
+  }
+  function loadExisting() {
+    var k = $("dept").value;
+    $("post-status").textContent = "";
+    $("sentence").value = k && S.entries[k] && S.entries[k].sentence ? S.entries[k].sentence : "";
+    updatePostLabel();
+  }
+  function post() {
+    var k = $("dept").value;
+    var st = $("post-status");
+    if (!myName()) { st.textContent = "Add your name at the top first."; return; }
+    if (!k) { st.textContent = "Choose your department first."; return; }
+    var t = $("sentence").value.trim();
+    st.textContent = "";
+    run(function () { return cloud.entry(k, t); }).then(function (r) {
+      st.textContent = r.ok ? "Posted. Post again to change it." : r.message;
+    });
+  }
+  function renderWrite() {
+    var box = $("tiles");
+    box.textContent = "";
+    CLUSTERS.forEach(function (c) {
+      var grid = h("div", { class: "tiles" });
+      c.depts.forEach(function (d) {
+        var e = S.entries[d.k];
+        var done = e && e.sentence;
+        var label = done ? (isFac() ? "Posted by " + nameOf(e.authorId, e.authorName) : "Posted") : "Waiting";
+        grid.appendChild(h("div", { class: "tile" + (done ? " posted" : "") }, [
+          h("div", { class: "name", text: d.n }),
+          h("div", { class: "state", text: label })
+        ]));
+      });
+      box.appendChild(h("div", { class: "cluster-block" }, [h("p", { class: "cluster-name", text: c.name.toUpperCase() }), grid]));
+    });
+    updatePostLabel();
+  }
+
+  /* ---------- guess step ---------- */
+  var guessCards = {};
+  function makeGuessCard(k) {
+    var sentence = h("p", { class: "quote" });
+    var yours = h("p", { class: "yours", text: "This one is your department’s sentence." });
+    var label = h("label", { for: "g-" + k, text: "Which department wrote this?" });
+    var sel = h("select", { id: "g-" + k });
+    fillDeptSelect(sel, "Choose a department");
+    var pick = h("div", {}, [label, sel]);
+    var saved = h("p", { class: "saved", role: "status" });
+    sel.addEventListener("change", function () {
+      if (!sel.value) return;
+      if (!myName()) { saved.textContent = "Add your name at the top first."; sel.value = ""; return; }
+      var v = sel.value;
+      saved.textContent = "";
+      run(function () { return cloud.guess(k, v); }).then(function (r) {
+        saved.textContent = r.ok ? "Guess saved" : r.message;
+      });
+    });
+    var root = h("div", { class: "card guess" }, [sentence, yours, pick, saved]);
+    return { root: root, sentence: sentence, yours: yours, pick: pick, sel: sel, saved: saved };
+  }
+  function renderGuess() {
+    var list = $("guess-list");
+    var keys = postedKeys().sort(function (a, b) { return hash(a) - hash(b); });
+    Object.keys(guessCards).forEach(function (k) {
+      if (keys.indexOf(k) < 0) { guessCards[k].root.remove(); delete guessCards[k]; }
+    });
+    var mineCount = 0, guessed = 0;
+    keys.forEach(function (k, i) {
+      var c = guessCards[k];
+      if (!c) { c = makeGuessCard(k); guessCards[k] = c; }
+      var e = S.entries[k];
+      var mine = e.authorId === S.myId;
+      var g = S.guesses[k + "_" + S.myId];
+      c.sentence.textContent = "Our one thing is " + e.sentence + ".";
+      c.yours.hidden = !mine;
+      c.pick.hidden = mine;
+      if (mine) mineCount++;
+      else if (g) guessed++;
+      if (!mine && document.activeElement !== c.sel) c.sel.value = g ? g.guess : "";
+      if (!mine && g && !c.saved.textContent) c.saved.textContent = "Guess saved";
+      if (mine) c.saved.textContent = "";
+      if (list.children[i] !== c.root) list.insertBefore(c.root, list.children[i] || null);
+    });
+    var toGuess = keys.length - mineCount;
+    $("guess-progress").textContent = keys.length ? "You have guessed " + guessed + " of " + toGuess + "." : "";
+    $("guess-empty").hidden = keys.length > 0;
+
+    var who = $("guess-who");
+    if (isFac()) {
+      var counts = {}, names = {};
+      Object.keys(S.guesses).forEach(function (id) {
+        var g = S.guesses[id];
+        if (g && g.by) { counts[g.by] = (counts[g.by] || 0) + 1; names[g.by] = g.byName; }
+      });
+      var gids = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+      who.textContent = "";
+      who.appendChild(h("h3", { text: "Who has guessed (facilitator only)" }));
+      if (!gids.length) who.appendChild(h("p", { class: "hint", text: "No guesses yet." }));
+      else who.appendChild(h("div", { class: "chips" }, gids.map(function (id) {
+        var own = keys.filter(function (k) { return S.entries[k].authorId === id; }).length;
+        return h("span", { class: "chip", text: nameOf(id, names[id]) + " · " + counts[id] + " of " + (keys.length - own) });
+      })));
+      who.hidden = false;
+    } else {
+      who.hidden = true;
+    }
+  }
+
+  /* ---------- reveal step ---------- */
+  function renderReveal() {
+    var box = $("reveal-list");
+    box.textContent = "";
+    var any = false;
+    var all = Object.keys(S.guesses).map(function (id) { return S.guesses[id]; });
+    CLUSTERS.forEach(function (c) {
+      var items = c.depts.filter(function (d) { return S.entries[d.k] && S.entries[d.k].sentence; });
+      if (!items.length) return;
+      any = true;
+      var grid = h("div", { class: "list" });
+      items.forEach(function (d) {
+        var e = S.entries[d.k];
+        var gs = all.filter(function (g) { return g.entry === d.k; });
+        var right = gs.filter(function (g) { return g.guess === d.k; }).length;
+        var wrong = {};
+        gs.forEach(function (g) { if (g.guess !== d.k && DEPT[g.guess]) wrong[g.guess] = (wrong[g.guess] || 0) + 1; });
+        var kids = [
+          h("h4", { text: d.n }),
+          h("p", { class: "quote", text: "Our one thing is " + e.sentence + "." })
+        ];
+        kids.push(h("p", { class: "result" }, gs.length
+          ? [h("strong", { text: right + " of " + gs.length }), " guessed it right."]
+          : ["No guesses yet."]));
+        var wk = Object.keys(wrong);
+        if (wk.length) {
+          kids.push(h("p", { class: "result", text: "Guessed instead:" }));
+          kids.push(h("div", { class: "chips" }, wk.map(function (k) {
+            return h("span", { class: "chip", text: DEPT[k].n + " ×" + wrong[k] });
+          })));
+        }
+        var mine = S.guesses[d.k + "_" + S.myId];
+        if (e.authorId === S.myId) kids.push(h("p", { class: "result", text: "This is your sentence." }));
+        else if (mine && DEPT[mine.guess]) {
+          kids.push(h("p", { class: "result", text: "You guessed " + DEPT[mine.guess].n + (mine.guess === d.k ? " (correct)." : " (not this one).") }));
+        }
+        if (isFac()) {
+          kids.push(h("p", { class: "result", text: "Written by " + nameOf(e.authorId, e.authorName) + " (facilitator only)." }));
+          if (gs.length) {
+            var lis = gs.map(function (g) {
+              var dn = DEPT[g.guess] ? DEPT[g.guess].n : "another department";
+              return h("li", { text: nameOf(g.by, g.byName) + " guessed " + dn + (g.guess === d.k ? " (correct)" : " (not this one)") });
+            });
+            kids.push(h("details", {}, [h("summary", { text: "Who answered (" + gs.length + ")" }), h("ul", { class: "who-list" }, lis)]));
+          }
+        }
+        grid.appendChild(h("div", { class: "card reveal" }, kids));
+      });
+      box.appendChild(h("div", { class: "cluster-block" }, [h("p", { class: "cluster-name", text: c.name.toUpperCase() }), grid]));
+    });
+    $("reveal-empty").hidden = any;
+  }
+
+  /* ---------- discuss step ---------- */
+  function renderNotes(kind) {
+    var box = $("list-" + kind);
+    box.textContent = "";
+    var items = Object.keys(S.notes).map(function (id) { return S.notes[id]; })
+      .filter(function (n) { return n.kind === kind && n.text; })
+      .sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+    if (!items.length) { box.appendChild(h("p", { class: "empty", text: "No notes yet. Add the first one." })); return; }
+    items.forEach(function (n) { box.appendChild(h("p", { class: "note", text: n.text })); });
+  }
+  function bindNote(kind) {
+    var input = $("note-" + kind);
+    function add() {
+      var t = input.value.trim();
+      if (t.length < 3) return;
+      if (!myName()) { say("Add your name at the top first."); return; }
+      run(function () { return cloud.note(kind, t); }).then(function (r) {
+        if (r.ok) { input.value = ""; clearMsg(); } else say(r.message);
+      });
+    }
+    $("add-" + kind).addEventListener("click", add);
+    input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") add(); });
+  }
+
+  /* ---------- Activity 2: cousins and furniture stores (anonymous) ---------- */
+  function renderCousins() {
+    ["cousin", "furniture"].forEach(function (kind) {
+      var box = $("list-" + kind);
+      box.textContent = "";
+      var items = Object.keys(S.cousins).map(function (id) { var c = S.cousins[id]; c.id = id; return c; })
+        .filter(function (c) { return c.kind === kind && c.text; })
+        .sort(function (a, b) { return (b.votes - a.votes) || ((a.at || 0) - (b.at || 0)); });
+      if (!items.length) { box.appendChild(h("p", { class: "empty", text: "Nothing yet. Add the first one." })); return; }
+      items.forEach(function (c) {
+        var row = h("div", { class: "note vote-row" }, [h("p", { text: c.text })]);
+        if (c.mine) {
+          row.appendChild(h("span", { class: "chip", text: "Yours · " + c.votes + " me too" }));
+        } else {
+          var id = c.id;
+          var b = h("button", { class: "btn ghost", type: "button", "aria-pressed": c.iVoted ? "true" : "false", text: (c.iVoted ? "Me too ✓ · " : "Me too · ") + c.votes });
+          b.addEventListener("click", function () {
+            run(function () { return cloud.vote(id); }).then(fail);
+          });
+          row.appendChild(b);
+        }
+        box.appendChild(row);
+      });
+    });
+  }
+  function bindCousin(kind) {
+    var input = $("note-" + kind);
+    function add() {
+      var t = input.value.trim();
+      if (t.length < 3) return;
+      run(function () { return cloud.cousin(kind, t); }).then(function (r) {
+        if (r.ok) { input.value = ""; clearMsg(); } else say(r.message);
+      });
+    }
+    $("add-" + kind).addEventListener("click", add);
+    input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") add(); });
+  }
+
+  /* ---------- share box ---------- */
+  function drawQr() {
+    var box = $("qr");
+    if (!joinUrl || qrDone === joinUrl) return;
+    if (typeof window.QRCode === "undefined") { setTimeout(drawQr, 800); return; }
+    box.textContent = "";
+    try {
+      new window.QRCode(box, { text: joinUrl, width: 260, height: 260, correctLevel: window.QRCode.CorrectLevel.L });
+      qrDone = joinUrl;
+    } catch (e) {}
+  }
+  function joinLink() {
+    var base = location.origin + location.pathname;
+    if (EMBEDDED_CONFIG || !cfg) return base;
+    var c = { apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId };
+    return base + "#cfg=" + encodeURIComponent(btoa(JSON.stringify(c)));
+  }
+  function setupShare() {
+    joinUrl = joinLink();
+    $("joinurl").textContent = joinUrl;
+    drawQr();
+  }
+  function showSetup(force) {
+    $("setup").hidden = false;
+    $("hostName").textContent = location.hostname;
+    $("setup-close").hidden = !!force;
+    if (force) {
+      ["namebox", "fac", "pv-bar", "foot"].forEach(function (id) { $(id).hidden = true; });
+      document.querySelector("main").hidden = true;
+      document.querySelector("header .steps").hidden = true;
+      $("meter").hidden = true;
+      $("banner").hidden = true;
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  /* ---------- shell ---------- */
+  function render() {
+    var ph = curPhase();
+    var idx = PHASES.indexOf(ph);
+    var lis = document.querySelectorAll("#steps li");
+    for (var i = 0; i < lis.length; i++) {
+      if (i === idx) lis[i].setAttribute("aria-current", "step"); else lis[i].removeAttribute("aria-current");
+      lis[i].classList.toggle("done", i < idx);
+    }
+    $("meter").textContent = "Step " + (idx + 1) + " of " + PHASES.length + ": " + TITLES[ph] + " · " + postedKeys().length + " of " + TOTAL + " departments posted";
+    var role;
+    if (S.canEdit && S.preview) role = "You are previewing what participants see.";
+    else if (S.canEdit) role = "You are facilitating.";
+    else role = "You are taking part.";
+    $("role").textContent = role;
+    $("sample-note").hidden = !Object.keys(S.entries).some(function (k) { return S.entries[k] && S.entries[k].sample; });
+
+    var sidx = PHASES.indexOf(S.phase);
+    $("fac").hidden = !(S.canEdit && !S.preview);
+    $("fac-back").disabled = sidx === 0;
+    $("fac-next").disabled = sidx === PHASES.length - 1;
+    $("fac-next").textContent = NEXT_LABEL[S.phase];
+    $("fac-hint").textContent = NEXT_HINT[S.phase];
+
+    $("pv-bar").hidden = !(S.canEdit && S.preview);
+    $("pv-prev").disabled = idx === 0;
+    $("pv-next").disabled = idx === PHASES.length - 1;
+    $("pv-hint").textContent = "Only you see these screen changes. The room is on step " + (sidx + 1) + " (" + TITLES[S.phase] + "). Posts and guesses you make here are real.";
+
+    $("foot").hidden = S.canEdit;
+    PHASES.forEach(function (p) { $("view-" + p).hidden = p !== ph; });
+    if (ph === "write") renderWrite();
+    if (ph === "guess") renderGuess();
+    if (ph === "reveal") renderReveal();
+    if (ph === "discuss") { renderNotes("overlap"); renderNotes("depend"); }
+    if (ph === "cousins") renderCousins();
+    if (S.canEdit && !joinUrl) setupShare();
+  }
+
+  /* ---------- wiring ---------- */
+  S.myId = makeId();
+  fillDeptSelect($("dept"), "Choose your department");
+  var savedDept = store(true, "otw-dept");
+  if (savedDept && DEPT[savedDept]) $("dept").value = savedDept;
+  $("myname").value = store(true, "otw-name") || "";
+  $("myname").addEventListener("input", function () { store(false, "otw-name", $("myname").value); });
+  $("dept").addEventListener("change", function () { store(false, "otw-dept", $("dept").value); loadExisting(); });
+  $("post").addEventListener("click", post);
+  bindNote("overlap");
+  bindNote("depend");
+  bindCousin("cousin");
+  bindCousin("furniture");
+
+  function fail(r) { if (!r.ok) say(r.message); }
+  $("fac-back").addEventListener("click", function () {
+    var i = PHASES.indexOf(S.phase);
+    if (i > 0) run(function () { return cloud.phase(PHASES[i - 1]); }).then(fail);
+  });
+  $("fac-next").addEventListener("click", function () {
+    var i = PHASES.indexOf(S.phase);
+    if (i < PHASES.length - 1) run(function () { return cloud.phase(PHASES[i + 1]); }).then(fail);
+  });
+  $("fac-sample").addEventListener("click", function () {
+    run(function () { return cloud.sample(); }).then(fail);
+  });
+  $("fac-preview").addEventListener("click", function () { S.preview = true; S.pvPhase = S.phase; render(); window.scrollTo(0, 0); });
+  $("pv-exit").addEventListener("click", function () { S.preview = false; render(); window.scrollTo(0, 0); });
+  $("pv-prev").addEventListener("click", function () { var i = PHASES.indexOf(S.pvPhase); if (i > 0) { S.pvPhase = PHASES[i - 1]; render(); } });
+  $("pv-next").addEventListener("click", function () { var i = PHASES.indexOf(S.pvPhase); if (i < PHASES.length - 1) { S.pvPhase = PHASES[i + 1]; render(); } });
+  $("fac-reset").addEventListener("click", function () {
+    var b = $("fac-reset");
+    if (!b.dataset.armed) {
+      b.dataset.armed = "1";
+      b.textContent = "Click again to clear everything";
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(function () { delete b.dataset.armed; b.textContent = "Reset activity"; }, 5000);
+      return;
+    }
+    clearTimeout(confirmTimer);
+    delete b.dataset.armed;
+    b.textContent = "Resetting…";
+    run(function () { return cloud.reset(); }).then(function (r) {
+      b.textContent = "Reset activity";
+      if (r.ok) { $("sentence").value = ""; $("post-status").textContent = ""; } else say(r.message);
+    });
+  });
+  $("copyurl").addEventListener("click", function () {
+    var st = $("copystatus");
+    function fallback() {
+      var range = document.createRange();
+      range.selectNodeContents($("joinurl"));
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      st.textContent = "Link selected. Press Ctrl+C or Cmd+C to copy.";
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(joinUrl).then(function () { st.textContent = "Copied."; }, fallback);
+    } else fallback();
+  });
+
+  $("fac-login-toggle").addEventListener("click", function () {
+    var st = $("pin-status");
+    st.textContent = "";
+    if (!auth) { st.textContent = "Still connecting. Try again in a moment."; return; }
+    auth.signInWithPopup(new fb.auth.GoogleAuthProvider()).catch(function (e) { st.textContent = signErr(e); });
+  });
+  $("fac-out").addEventListener("click", function () {
+    S.preview = false; S.canEdit = false;
+    stopListeners(); joinUrl = ""; qrDone = "";
+    if (auth) auth.signOut();
+    render();
+  });
+  $("fac-setup").addEventListener("click", function () { showSetup(false); });
+  $("setup-close").addEventListener("click", function () { $("setup").hidden = true; });
+  $("rulesCopy").addEventListener("click", function () {
+    var b = $("rulesCopy"), t = $("rulesText").textContent;
+    function done(msg) { b.textContent = msg; setTimeout(function () { b.textContent = "Copy the rules"; }, 2500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done("Copied"); }, function () { done("Select and copy by hand"); });
+    else done("Select and copy by hand");
+  });
+  $("cfgSave").addEventListener("click", function () {
+    var c = parseCfg($("cfgText").value), st = $("cfgStatus");
+    if (!c) { st.textContent = "That does not look right. It must include apiKey, authDomain, projectId and appId."; return; }
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+    location.reload();
+  });
+
+  render();
+  boot();
+})();
+</script>
+</body>
+</html>
