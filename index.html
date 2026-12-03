@@ -619,7 +619,7 @@ service cloud.firestore {
     if (!u.isAnonymous) {
       var em = (u.email || "").toLowerCase();
       if (!(u.emailVerified && FACILITATORS.indexOf(em) >= 0)) {
-        $("pin-status").textContent = "That Google account is not the facilitator.";
+        $("pin-status").textContent = "Not the facilitator. You signed in as: " + (em || "(no email)") + (u.emailVerified ? "" : " (not verified)");
         auth.signOut();
         return;
       }
