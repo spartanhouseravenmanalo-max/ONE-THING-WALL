@@ -232,7 +232,7 @@ service cloud.firestore {
     function fac() {
       return request.auth != null
         &amp;&amp; request.auth.token.get('email_verified', false) == true
-        &amp;&amp; request.auth.token.get('email', '') == 'spartanhouse.ravenmanalo@gmail.com';
+        &amp;&amp; request.auth.token.get('email', '') == '';
     }
     function signedIn() {
       return request.auth != null;
@@ -524,7 +524,7 @@ service cloud.firestore {
   var FB_VER = "10.12.2", CFG_KEY = "otw.fbcfg";
   /* Optional: paste your firebaseConfig object here to give participants a short join link. */
   var EMBEDDED_CONFIG = null;
-  var FACILITATORS = ["spartanhouse.ravenmanalo@gmail.com"];
+  var FACILITATORS = ["manaloraven0817@gmail.com"];
   /* Only the address ending in ?facilitator shows sign-in and setup. */
   var FAC_PAGE = /[?&]facilitator\b/.test(location.search);
   var cfg = null, fb = null, db = null, auth = null, unsubs = [], allUnsub = null, renderTimer = null;
